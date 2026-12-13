@@ -1,4 +1,4 @@
-# MMC6x — Cartridge Sprite Compositor (NES 2.0 Mapper 3840)
+# MMC3x — Cartridge Sprite Compositor (NES 2.0 Mapper 3840)
 
 A hypothetical NES cartridge coprocessor built as a custom mapper (`Mmc6x`) in a fork of Mesen2, obeying the 72-pin cartridge connector rule.
 
