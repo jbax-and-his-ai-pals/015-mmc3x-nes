@@ -1,0 +1,10 @@
+# scripted input to exercise the harness from power-on: wait for title, press start, wander
+180 start
+200 -
+260 start
+280 -
+400 right
+700 right+a
+760 right
+1000 left
+1300 right+b

@@ -21,3 +21,6 @@ testrom/build/
 out/*.dbg
 out/oracle/
 out/mesen-test/
+# Python bytecode
+__pycache__/
+*.pyc
