@@ -111,18 +111,18 @@ reset:
 @vb2:   bit PPUSTATUS
         bpl @vb2
 
-        ; MMC1: reset shift register, then control = vertical mirroring, PRG mode 3, 8 KB CHR
-        lda #$80
-        sta $8000
-        lda #$0E
-        ldx #$80
-        jsr mmc1_write
+        ; MMC3: vertical mirroring, 8 KB CHR identity (R0=0, R1=2, R2=4, R3=5, R4=6, R5=7)
         lda #0
-        ldx #$A0
-        jsr mmc1_write
-        lda #0
-        ldx #$E0
-        jsr mmc1_write
+        sta $A000               ; vertical mirroring
+        ldx #0
+@mmc3_chr:
+        stx $8000
+        lda mmc3_chr_init,x
+        sta $8001
+        inx
+        cpx #6
+        bne @mmc3_chr
+        sta $E000               ; disable MMC3 IRQ
 
         lda MMC6_ID
         cmp #MMC6_ID_VALUE
@@ -147,17 +147,8 @@ main_loop:
 :       jsr read_pad
         jmp main_loop
 
-; A = value, X = high byte of the register address ($80/$A0/$C0/$E0)
-mmc1_write:
-        stx ptr+1
-        ldy #0
-        sty ptr
-        ldy #5
-@l:     sta (ptr),y             ; Y is always 5 here; the address only needs the right high byte
-        lsr a
-        dey
-        bne @l
-        rts
+mmc3_chr_init:
+        .byte 0, 2, 4, 5, 6, 7
 
 wait_nmi:
         lda nmi_count

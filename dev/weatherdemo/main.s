@@ -92,18 +92,18 @@ reset:
 @vb2:   bit PPUSTATUS
         bpl @vb2
 
-        ; MMC1 init: vertical mirroring, PRG mode 3, 8 KB CHR
-        lda #$80
-        sta $8000
-        lda #$0E
-        ldx #$80
-        jsr mmc1_write
+        ; MMC3 init: vertical mirroring, 8 KB CHR identity
         lda #0
-        ldx #$A0
-        jsr mmc1_write
-        lda #0
-        ldx #$E0
-        jsr mmc1_write
+        sta $A000
+        sta $E000
+        ldx #0
+@mmc3_chr:
+        stx $8000
+        lda mmc3_chr_init,x
+        sta $8001
+        inx
+        cpx #6
+        bne @mmc3_chr
 
         ; Mmc6x init
         mmc6_defaults
@@ -168,17 +168,8 @@ main_loop:
         jsr animate_water
         jmp main_loop
 
-; A = value, X = high byte ($80/$A0/$C0/$E0)
-mmc1_write:
-        stx ptr+1
-        ldy #0
-        sty ptr
-        ldy #5
-@l:     sta (ptr),y
-        lsr a
-        dey
-        bne @l
-        rts
+mmc3_chr_init:
+        .byte 0, 2, 4, 5, 6, 7
 
 wait_nmi:
         lda nmi_count

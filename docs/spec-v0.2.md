@@ -46,10 +46,10 @@ It may **not** use PPU internals: the dot counter, the `v`/`t`/`x`/`w` registers
 
 ## 2. Base mapper and header [A]
 
-- **MMC1-compatible core.** $8000–$FFFF behave exactly like Mesen's `MMC1`: serial register, PRG/CHR banking, and mirroring through CIRAM A10. Mega Man 2 (SGROM-class, 8 KB CHR-RAM) and Zelda II (SKROM, 128 KB CHR-ROM, battery PRG-RAM) run unchanged apart from the header.
-- **PRG-RAM:** 8 KB at $6000–$7FFF, with MMC1 enable semantics. Battery per the header.
-- **Header:** NES 2.0, mapper **3840**, submapper 0. This number is private and unofficial. NES 2.0 has no reserved private range, and Mesen doesn't use 3840; check nesdev's mapper list before any public release. It's a single constant, so it can change.
-- **Implementation:** `class Mmc6x : public MMC1` in `Core/NES/Mappers/Homebrew/`.
+- **MMC3-compatible core.** $8000–$FFFF behave like Mesen's `MMC3`: 8 KB PRG banking, 2 KB/1 KB CHR banking, WRAM at $6000–$7FFF ($A001), and mirroring through $A000.
+- **PRG-RAM:** 8 KB at $6000–$7FFF, with MMC3 enable/write-protect semantics ($A001). Battery per the header.
+- **Header:** NES 2.0, mapper **3840**, submapper 0.
+- **Implementation:** `class Mmc6x : public MMC3` in `Core/NES/Mappers/Homebrew/`.
 - **IRQ is off at power-on and reset, and stays off unless a game enables it.** Neither target game expects one. Mega Man 2's IRQ vector falls into its reset code, and Zelda II's points into data that jams the CPU ([notes/mm2-engine.md](notes/mm2-engine.md) §3, [notes/z2-engine.md](notes/z2-engine.md) §1).
 - **OAM DMA timing in the target games.** Both DMA from `$0200` once per non-lag NMI, with rendering off. On a lag frame there's no DMA, the PPU keeps showing the previous table, and so does the cart's shadow. That matches automatically, because the shadow only changes on $2004 writes.
 
