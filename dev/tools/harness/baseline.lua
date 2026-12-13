@@ -1,7 +1,7 @@
 -- Per-frame measurement harness for the stock-Mesen baseline (M0).
 -- Run headless:  emu-stock\Mesen.exe --testRunner --doNotSaveSettings --debug.scriptWindow.allowIoOsAccess=true --timeout=300 tools\harness\baseline.lua roms\mm2.nes
 -- (or load in the Script window with I/O access enabled). Configured by environment variables:
---   HARNESS_OUT     csv path (default out/harness.csv)
+--   HARNESS_OUT     csv path (default build/harness.csv)
 --   HARNESS_FRAMES  video frames to record after start (default 3600 = 60 s)
 --   HARNESS_STATE   optional .mss savestate to load before frame 0
 --   HARNESS_INPUT   optional input script: lines "<frame> <buttons>", buttons joined by + (e.g. "30 right+b"), "-" or empty = release all
@@ -13,7 +13,7 @@ local function ram(a)   return emu.read(a, MEM.nesInternalRam) end
 local function oam(a)   return emu.read(a, MEM.nesSpriteRam) end
 local function cpu(a)   return emu.read(a, MEM.nesDebug) end
 
-local OUT    = os.getenv("HARNESS_OUT") or "out/harness.csv"
+local OUT    = os.getenv("HARNESS_OUT") or "build/harness.csv"
 local NFRAME = tonumber(os.getenv("HARNESS_FRAMES") or "3600")
 local STATE  = os.getenv("HARNESS_STATE")
 local INPUT  = os.getenv("HARNESS_INPUT")

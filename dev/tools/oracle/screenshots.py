@@ -1,4 +1,4 @@
-"""Makes the M2 report screenshots from the oracle captures in out/oracle (run run-oracle.py first).
+"""Makes the M2 report screenshots from the oracle captures in build/oracle (run run-oracle.py first).
 
 Each image is two 2x-scaled frames side by side with a white gutter. Output: docs/m2/*.png
 """
@@ -6,8 +6,8 @@ import pathlib
 import struct
 import zlib
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
-OUT = ROOT / "out/oracle"
+ROOT = pathlib.Path(__file__).resolve().parent.parent.parent.parent
+OUT = ROOT / "build/oracle"
 DOCS = ROOT / "docs/m2"
 W, H = 256, 240
 FRAME = W * H * 3

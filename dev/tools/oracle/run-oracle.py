@@ -14,7 +14,7 @@ Expected image per screen:
                C = no sprites. Expected = A where A differs from C (an OAM sprite shows), else B.
 
 Usage: python tools/oracle/run-oracle.py [--no-run]
-Writes out/oracle/report.md plus diff PNGs for mismatching frames.
+Writes build/oracle/report.md plus diff PNGs for mismatching frames.
 """
 import os
 import pathlib
@@ -25,17 +25,17 @@ import subprocess
 import sys
 import zlib
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
-BUILD = ROOT / "mesen2/bin/win-x64/Release"
+ROOT = pathlib.Path(__file__).resolve().parent.parent.parent.parent
+BUILD = ROOT / "dev/mesen2/bin/win-x64/Release"
 # Mesen extracts its core DLL into its home folder and loads it from there. Without a settings.json
 # next to the exe, the home folder is the user's Documents\Mesen2, which other Mesen copies share
 # (a running stock Mesen locks the DLL there and ours silently loads the stock core). So the oracle
 # runs from a private portable copy of the build with its own settings.json.
-PORTABLE = ROOT / "out/mesen-test"
+PORTABLE = ROOT / "build/mesen-test"
 MESEN = PORTABLE / "Mesen.exe"
-ROM = ROOT / "out/mmc6test.nes"
-LUA = ROOT / "tools/oracle/oracle.lua"
-OUT = ROOT / "out/oracle"
+ROM = ROOT / "build/mmc6test.nes"
+LUA = ROOT / "dev/tools/oracle/oracle.lua"
+OUT = ROOT / "build/oracle"
 W, H = 256, 240
 FRAME = W * H * 3
 
@@ -54,6 +54,7 @@ NAMES = {
     5: "palette policy (oracle copy)",
     6: "extended OAM, 104 sprites",
     7: "line cap (N_LINE = 32)",
+    8: "whole-sprite mode",
 }
 WINDOW = (40, 199)
 
@@ -83,11 +84,11 @@ def run_mesen():
         if r.returncode != 0:
             sys.exit(f"Mesen run '{run}' failed (exit {r.returncode})")
     # Save-state round trip and behavior checks: these need the address of the ROM's idle loop
-    dbg = (ROOT / "out/mmc6test.dbg").read_text()
+    dbg = (ROOT / "build/mmc6test.dbg").read_text()
     wait = int(re.search(r'name="wait_nmi".*?val=0x([0-9A-F]+)', dbg).group(1), 16) + 2  # the loop's CMP
     for script in ("savestate.lua", "behavior.lua"):
         env = dict(os.environ, MMC6_OUT=str(OUT), MMC6_WAIT=str(wait))
-        cmd = [str(MESEN), "--testrunner", str(ROM), str(ROOT / "tools/oracle" / script)] + COMMON
+        cmd = [str(MESEN), "--testrunner", str(ROM), str(ROOT / "dev/tools/oracle" / script)] + COMMON
         r = subprocess.run(cmd, env=env, timeout=300)
         print(f"{script}: exit {r.returncode}")
 

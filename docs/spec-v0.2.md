@@ -10,7 +10,7 @@
 | D2 | Strict connector rule | **Assumed yes, waiting on your confirmation.** Section 1 is written as binding. |
 | D3 | Default palette policy | **Open until the M2 test ROM** shows both options side by side. |
 | D4 | Order of work | Mega Man 2 first, then Zelda II. |
-| D5 | Whole-sprite mode design | **Open until the M2 seam test** (section 7). |
+| D5 | Whole-sprite mode design | **Snoop internal RAM writes** to `SHADOW_PAGE` (section 7). |
 
 ## Phases
 
@@ -67,7 +67,7 @@ The mapper hooks CPU accesses to all of $2000–$3FFF (decoded by `addr & 7`, so
 | Write $2005 | if `w` = 0: `fineX` ← value & 7. Then `w` ← !`w` |
 | Write $2006 | `w` ← !`w` |
 | Write $4014 | an OAM DMA starts; the next 256 $2004 writes are DMA (they arrive through the $2004 hook) |
-| Read $FFFA/$FFFB | NMI vector fetch: V-blank has started. `STATUS.vblank` ← 1 |
+| Read $FFFA | NMI vector fetch: V-blank has started. `STATUS.vblank` ← 1 (only $FFFA is hooked so counters latch once) |
 
 Two rules keep the OAM shadow matching the real PPU:
 
@@ -191,14 +191,7 @@ The decision skips the `behind` test, because the slice's background pattern isn
 
 **Idea.** The cart builds the OAM page that DMA actually reads, at $5200–$52FF. The game's `LDA #$02 / STA $4014` is patched to `LDA #$52`. At the $4014 write, the cart takes a snapshot of the game's OAM buffer. It then demotes whole sprites (never entry 0, which protects sprite-0 hit) until no line has more than 8 hardware sprites. Demoted sprites are hidden in the output page (Y = $FF) and composited on every row they cover.
 
-**Open choice (D5).** How the cart gets the game's OAM buffer:
-
-1. **Snoop internal-RAM writes** to the buffer page. That's legal, since those writes cross the data bus, but it's the only hook with no precedent in Mesen and needs a performance check.
-2. **Relocate the buffer** by patching the game to write OAM into cart RAM directly. No snooping, but more patching. What the recon found:
-   - **Mega Man 2:** every writer uses the `aoam_*` labels, based on `oam_hi_addr` in `ram/ram.asm`. So relocating is likely a one-constant change plus the `$4014` page, but that needs checking for any hard-coded `$02xx`.
-   - **Zelda II:** writers index into `$0200` through per-object offsets (`$91,x`, `$97,x`) and fixed sprite-0 writes. The places haven't been counted yet.
-
-Also open: whether demotion should keep metasprites together (sprites with the same palette in adjacent columns) instead of demoting single sprites.
+**Open choice (D5): decided — snoop internal-RAM writes.** The mapper snoops CPU writes to `$0000–$1FFF` matching `SHADOW_PAGE & $07` (default `$02`). When `$4014` is written while `CTRL.wholeSprite` is set, the mapper snapshots the shadow page into `OAM_OUT` (`$5200–$52FF`), keeps entry 0 in hardware OAM, greedily demotes any later sprite whose scanline range hits the 8-per-line hardware limit (setting its `OAM_OUT` Y byte to `$FF`), and composites demoted sprites whole across all their rows.
 
 **Registers if adopted:** `CTRL.wholeSprite`, `SHADOW_PAGE` ($500C, default $02). The output page is read-only at $5200–$52FF.
 
@@ -208,15 +201,23 @@ Also open: whether demotion should keep metasprites together (sprites with the s
 - **Acknowledge:** reading STATUS (not `PeekRam`) clears it.
 - **Purpose:** test ROM splits. Neither target game needs it.
 
-## 9. Reserved blocks [Res]
+## 9. Expansion blocks (`$5010–$503F`) [Res]
 
-Each has its address range reserved. Register layouts get written only if M0's baseline numbers or profiling earn them a place.
-
-- **Copy engine and cart nametable RAM ($5010–$501F).** Copies PRG-ROM or PRG-RAM data into memory the cart owns: CHR-RAM, or cart-side nametable RAM with CIRAM disabled and MMC1 mirroring applied to the cart RAM. Copies can be immediate or deferred to the next V-blank.
-  - **The recon weakens the case.** Zelda II's town/palace entry has no fade. About 32 of its roughly 40 frames are the game pacing itself: two NMIs per group of columns. A copy engine can't shorten that without patching the game's state machine. The cart could speed only the area decode and the two nametable erases (about 9k cycles each).
-  - **Waiting on:** M0's frame-by-frame timing of the transition, and whether Mega Man 2's CHR-RAM uploads cost visible frames.
-- **Math unit ($5020–$502F).** 16×16 multiply and 16÷8 divide, readable immediately, like MMC5's $5205/$5206. A batch box query ("which registered boxes overlap this one") also goes here if profiling shows collision is hot. Waiting on: M0 profiling.
-- **1 KB CHR banking ($5030–$503F).** Eight 1 KB bank registers that override MMC1's 4 KB CHR banking when enabled, plus an "apply at next V-blank" bit for tear-free flips. Waiting on: whether a capture wants animated backgrounds (Zelda II torches and water).
+- **Copy engine and cart nametable RAM ($5010–$5017).**
+  - `$5010` W `NT_CTRL`: bit 0 enables 4 KB cart-side nametable RAM at `$2000–$2FFF` (disabling CIRAM); bit 1 selects 4-screen mapping (when clear, MMC1 mirroring applies to cart nametables 0–1).
+  - `$5011`/`$5012` W `COPY_SRC_LO`/`HI`: CPU source address in cart space (`$6000–$FFFF`).
+  - `$5013`/`$5014` W `COPY_DST_LO`/`HI`: PPU destination address (`$0000–$1FFF` CHR-RAM, `$2000–$2FFF` cart NT RAM).
+  - `$5015`/`$5016` W `COPY_LEN_LO`/`HI`: byte count (1–4096).
+  - `$5017` W `COPY_CMD`: bit 0 executes immediately; bit 1 defers execution until the next V-blank (`$FFFA` or idle).
+  - `$5017` R `COPY_STATUS`: bit 0 = deferred copy pending, bit 7 = last copy completed.
+- **Math unit ($5020–$502A).**
+  - `$5020`/`$5021` W `MATH_A_LO`/`HI`: 16-bit unsigned operand A.
+  - `$5022`/`$5023` W `MATH_B_LO`/`HI`: 16-bit unsigned operand B.
+  - `$5024–$5027` R `MUL_R0–R3`: 32-bit unsigned product `A × B`, readable immediately.
+  - `$5028`/`$5029` R `DIV_Q_LO`/`HI`, `$502A` R `DIV_REM`: 16÷8 unsigned quotient `A ÷ B_LO` and remainder (`$FFFF`/`$FF` on divide by zero).
+- **1 KB CHR banking ($5030–$5038).**
+  - `$5030` W `CHR_CTRL`: bit 0 enables 1 KB CHR banking (overriding MMC1 4 KB banks); bit 1 defers bank updates to the next V-blank.
+  - `$5031–$5038` W `CHR_BANK0–7`: 1 KB CHR bank for `$0000`, `$0400`, …, `$1C00`.
 - **$5040–$50EF:** unassigned.
 
 ## 10. Register map
@@ -235,7 +236,9 @@ All registers are in $5000–$52FF. Reads of read-to-clear registers clear only 
 | $500C | W | SHADOW_PAGE | Opt | game OAM buffer page for whole-sprite mode (default `$02`) |
 | $500D | W | IRQ_LINE | Opt | scanline for the IRQ |
 | $500E | W | IRQ_CTRL | Opt | bit 7 IRQ enable (power-on and reset `$00`) |
-| $5010–$503F | — | reserved | Res | copy engine, math, 1 KB CHR (section 9) |
+| $5010–$5017 | R/W | NT/COPY | Res | cart nametable RAM and copy engine (section 9) |
+| $5020–$502A | R/W | MATH | Res | 16×16 multiply and 16÷8 divide (section 9) |
+| $5030–$5038 | W | CHR_CTRL/BANK | Res | 1 KB CHR banking with V-blank swap (section 9) |
 | $50F0 | R | DBG_ROWS_LO | A | (sprite, line) pairs composited last frame, low byte. The $50F0–$50F3 counters latch "last frame" at each NMI vector fetch and have no read side effects. |
 | $50F1 | R | DBG_ROWS_HI | A | same, high byte |
 | $50F2 | R | DBG_MAX_DROP | A | most hardware sprites dropped on any one line last frame |

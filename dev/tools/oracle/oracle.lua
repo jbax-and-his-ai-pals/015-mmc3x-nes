@@ -21,11 +21,12 @@ local captures = {}
 local function add(screen, mode, frames) captures[#captures + 1] = { screen = screen, mode = mode, frames = frames or FRAMES } end
 
 if run == "comp" then
-  for s = 0, 7 do add(s, 0) end
+  for s = 0, 8 do add(s, 0) end
   add(0, 8)  -- OAMADDR left at 4 after DMA (cart must zero its copy during rendering, like the PPU)
   add(0, 16) -- sprites hidden in the left 8 pixels
 else
   for s = 0, 6 do add(s, 1) end
+  add(8, 1)
   add(0, 1 | 8)
   add(0, 1 | 16)
   if run == "oracle" then

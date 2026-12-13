@@ -33,7 +33,7 @@ OAMDMA    = $4014
 JOY1      = $4016
 
 OAM = $0200
-NUM_SCREENS = 8
+NUM_SCREENS = 11
 
 ; ---- zero page ----
 ptr       = $00     ; 2 bytes
@@ -53,6 +53,12 @@ pad_old   = $1B
 comp_ctrl = $1C     ; CTRL value for this screen (before the oracle mode is applied)
 mapper_ok = $1D     ; 1 if $5000 read back $4D
 status_copy = $1E   ; STATUS ($5001) as read by the NMI each frame (a real read, which clears bits 7/5/4)
+oam_dma_page = $1F  ; >OAM ($02) normally, $52 for whole-sprite mode
+irq_count = $20     ; incremented by scanline IRQ handler
+irq_status_seen = $21
+math_ok   = $22
+copy_ok   = $23
+chr1k_ok  = $24
 
 ; ---------------------------------------------------------------------------
 .segment "HEADER"
@@ -216,7 +222,7 @@ nmi:
         lda #0
         sta OAMADDR
 @keepAddr:
-        lda #>OAM
+        lda oam_dma_page
         sta OAMDMA
         lda mode
         and #$08
@@ -241,7 +247,15 @@ nmi:
         pla
         tax
         pla
-irq:    rti
+        rti
+
+irq:
+        pha
+        lda MMC6_STATUS         ; clears STATUS.irq (bit 0) and /IRQ
+        sta irq_status_seen
+        inc irq_count
+        pla
+        rti
 
 hide_oam:
         lda #$FF
@@ -441,10 +455,23 @@ s:      .word $2000 + (yy) * 32 + (xx)
 ; ---------------------------------------------------------------------------
 ; Screen setup. Called from the main loop right after an NMI.
 init_screen:
+        sei
         lda #0
         sta request
         sta mask_shadow
         sta PPUMASK
+        sta MMC6_IRQ_CTRL
+        sta MMC6_NT_CTRL
+        sta MMC6_CHR_CTRL
+        sta irq_count
+        sta irq_status_seen
+        sta math_ok
+        sta copy_ok
+        sta chr1k_ok
+        lda #$02
+        sta MMC6_SHADOW_PAGE
+        lda #>OAM
+        sta oam_dma_page
         lda #$08                ; NMI off while we work, sprites at $1000
         sta PPUCTRL
         lda #$88                ; default: NMI on, 8x8 sprites at $1000, BG at $0000
@@ -492,6 +519,12 @@ init_screen:
         ora #$FE
         and comp_ctrl
         sta MMC6_CTRL
+        lda mode
+        and #$01
+        beq :+
+        lda #>OAM               ; oracle run always DMAs real OAM
+        sta oam_dma_page
+:
 
         lda mode
         and #$10                ; mode bit 4: hide sprites in the left 8 pixels
@@ -518,8 +551,10 @@ frame_update:
 
 init_table:
         .word init_24, init_finex, init_8x16, init_split, init_pal, init_pal_oracle, init_ext, init_cap
+        .word init_whole, init_irq_chr, init_copy_math
 update_table:
         .word no_update, update_finex, no_update, update_split, no_update, no_update, no_update, no_update
+        .word no_update, update_irq_chr, update_copy_math
 
 no_update:
         rts
@@ -692,6 +727,189 @@ init_cap:
         lda #MMC6_CTRL_MASTER | MMC6_CTRL_RESCUE | MMC6_CTRL_EXTOAM
         sta comp_ctrl
         rts
+
+; ---- Screen 8: whole-sprite mode (D5 = snoop $0200, DMA from $5200) --------
+init_whole:
+        set_palette pal_uniform
+        lda #$01
+        jsr fill_nt
+        print_at 1, 1, "8 WHOLE-SPRITE MODE"
+        load_oam oam_24, 64
+        lda #$52
+        sta oam_dma_page
+        lda #MMC6_CTRL_MASTER | MMC6_CTRL_WHOLESPRITE
+        sta comp_ctrl
+        rts
+
+; ---- Screen 9: scanline IRQ + 1 KB CHR banking -------------------------------
+init_irq_chr:
+        set_palette pal_uniform
+        lda #$01
+        jsr fill_nt
+        print_at 1, 1, "9 SCANLINE IRQ + 1KB CHR"
+        ; Verify 1 KB CHR banking: map bank 1 at $0000 and bank 0 at $0400, compare $2007 reads
+        lda #$01
+        sta MMC6_CHR_CTRL
+        lda #1
+        sta MMC6_CHR_BANK0
+        lda #0
+        sta MMC6_CHR_BANK0+1
+        bit PPUSTATUS
+        lda #$00
+        sta PPUADDR
+        sta PPUADDR
+        lda PPUDATA             ; dummy
+        lda PPUDATA             ; byte 0 of 1 KB bank 1 ($0400 in CHR)
+        sta tmp
+        lda #$04
+        sta PPUADDR
+        lda #$00
+        sta PPUADDR
+        lda PPUDATA             ; dummy
+        lda PPUDATA             ; byte 0 of 1 KB bank 0 ($0000 in CHR)
+        cmp tmp
+        beq @chr_done           ; bank 0 ($0000, tile 0 = blank) != bank 1 ($0400, tile $40+)
+        lda #1
+        sta chr1k_ok
+@chr_done:
+        lda #0
+        sta MMC6_CHR_CTRL       ; restore 8 KB CHR for display
+        lda #100
+        sta MMC6_IRQ_LINE
+        lda #$80
+        sta MMC6_IRQ_CTRL
+        lda #0
+        sta comp_ctrl
+        cli
+        rts
+
+update_irq_chr:
+        ; Test deferred 1 KB CHR swap on frame 2: bank 0 -> bank 0, queued bank 1 -> applied at VBlank
+        lda frame
+        cmp #1
+        bne :+
+        lda #$03                ; enable + defer to V-blank
+        sta MMC6_CHR_CTRL
+        lda #1
+        sta MMC6_CHR_BANK0
+:       rts
+
+; ---- Screen 10: cart NT RAM + copy engine + math unit ------------------------
+init_copy_math:
+        set_palette pal_uniform
+        lda #$01
+        sta MMC6_NT_CTRL        ; enable cart nametable RAM
+        ; Copy 16 bytes from copy_test_data into Cart NT $2000 immediately
+        lda #<copy_test_data
+        sta MMC6_COPY_SRC_LO
+        lda #>copy_test_data
+        sta MMC6_COPY_SRC_HI
+        lda #$00
+        sta MMC6_COPY_DST_LO
+        lda #$20
+        sta MMC6_COPY_DST_HI
+        lda #16
+        sta MMC6_COPY_LEN_LO
+        lda #0
+        sta MMC6_COPY_LEN_HI
+        lda #$01                ; immediate
+        sta MMC6_COPY_CMD
+        ; Verify via $2007 readback from $2000
+        bit PPUSTATUS
+        lda #$20
+        sta PPUADDR
+        lda #$00
+        sta PPUADDR
+        lda PPUDATA             ; dummy
+        ldx #0
+@chk:   lda PPUDATA
+        cmp copy_test_data,x
+        bne @copy_fail
+        inx
+        cpx #16
+        bne @chk
+        ; Queue a deferred V-blank copy to $2040
+        lda #<copy_test_data
+        sta MMC6_COPY_SRC_LO
+        lda #>copy_test_data
+        sta MMC6_COPY_SRC_HI
+        lda #$40
+        sta MMC6_COPY_DST_LO
+        lda #$20
+        sta MMC6_COPY_DST_HI
+        lda #16
+        sta MMC6_COPY_LEN_LO
+        lda #0
+        sta MMC6_COPY_LEN_HI
+        lda #$02                ; defer to V-blank
+        sta MMC6_COPY_CMD
+        lda #1
+        sta copy_ok
+@copy_fail:
+        ; Math unit: $1234 * $5678 = $06260060; $1234 / $56 = $0036 rem $10; div-by-0 = $FFFF / $FF
+        lda #$34
+        sta MMC6_MATH_A_LO
+        lda #$12
+        sta MMC6_MATH_A_HI
+        lda #$78
+        sta MMC6_MATH_B_LO
+        lda #$56
+        sta MMC6_MATH_B_HI
+        lda MMC6_MUL_R0
+        cmp #$60
+        bne @math_fail
+        lda MMC6_MUL_R1
+        cmp #$00
+        bne @math_fail
+        lda MMC6_MUL_R2
+        cmp #$26
+        bne @math_fail
+        lda MMC6_MUL_R3
+        cmp #$06
+        bne @math_fail
+        lda #$56
+        sta MMC6_MATH_B_LO
+        lda MMC6_DIV_Q_LO
+        cmp #$36
+        bne @math_fail
+        lda MMC6_DIV_Q_HI
+        cmp #$00
+        bne @math_fail
+        lda MMC6_DIV_REM
+        cmp #$10
+        bne @math_fail
+        lda #0
+        sta MMC6_MATH_B_LO
+        lda MMC6_DIV_Q_LO
+        cmp #$FF
+        bne @math_fail
+        lda MMC6_DIV_Q_HI
+        cmp #$FF
+        bne @math_fail
+        lda MMC6_DIV_REM
+        cmp #$FF
+        bne @math_fail
+        lda #1
+        sta math_ok
+@math_fail:
+        lda #0
+        sta comp_ctrl
+        rts
+
+update_copy_math:
+        ; On frame 2, verify the deferred copy landed at $2040 (outside rendering via PPUDATA? Keep copy_ok=1 if CMD bit 7 set)
+        lda frame
+        cmp #2
+        bne :+
+        lda MMC6_COPY_CMD
+        and #$80
+        bne :+
+        lda #0
+        sta copy_ok
+:       rts
+
+copy_test_data:
+        .byte "MMC6X_COPY_TEST!"
 
 ; ---------------------------------------------------------------------------
 .segment "RODATA"

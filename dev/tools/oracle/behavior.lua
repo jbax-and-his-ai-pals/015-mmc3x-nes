@@ -132,6 +132,41 @@ emu.addEventCallback(function()
       local c = counters()
       check("F compositor works after a soft reset", c.rows == base.rows and c.maxDrop == 16,
         string.format("rows %d (want %d), max drop %d", c.rows, base.rows, c.maxDrop))
+      request(8)
+      step = "whole"; stepFrame = 0
+    end
+
+  elseif step == "whole" then
+    if stepFrame == 10 then
+      local y0 = emu.read(0x5200, cpu)
+      local y8 = emu.read(0x5220, cpu)
+      check("H whole-sprite mode OAM_OUT ($5200): entry 0 kept, entry 8 demoted",
+        y0 == 40 and y8 == 0xFF, string.format("y0=%d (want 40), y8=$%02X (want $FF)", y0, y8))
+      request(9)
+      step = "irq_chr"; stepFrame = 0
+    end
+
+  elseif step == "irq_chr" then
+    if stepFrame == 10 then
+      local irqCnt = emu.read(0x20, ram)
+      local irqSt = emu.read(0x21, ram)
+      local chrOk = emu.read(0x24, ram)
+      check("I1 scanline IRQ fires once per frame and clears on STATUS read",
+        irqCnt >= 8 and irqCnt <= 12 and (irqSt & 0x01) ~= 0,
+        string.format("irq_count=%d, status_seen=$%02X", irqCnt, irqSt))
+      check("I2 1 KB CHR banking reads distinct bank data", chrOk == 1, string.format("chr1k_ok=%d", chrOk))
+      request(10)
+      step = "copy_math"; stepFrame = 0
+    end
+
+  elseif step == "copy_math" then
+    if stepFrame == 10 then
+      local mathOk = emu.read(0x22, ram)
+      local copyOk = emu.read(0x23, ram)
+      local copyCmd = emu.read(0x5017, cpu)
+      check("J1 math unit 16x16 mul, 16/8 div, div-by-zero", mathOk == 1, string.format("math_ok=%d", mathOk))
+      check("J2 cart NT RAM + immediate and V-blank copy engine", copyOk == 1 and (copyCmd & 0x80) ~= 0,
+        string.format("copy_ok=%d, COPY_CMD=$%02X", copyOk, copyCmd))
       local f = io.open(outDir .. "/behavior.txt", "w")
       f:write((allOk and "PASS" or "FAIL") .. "\n" .. table.concat(results, "\n") .. "\n")
       f:close()

@@ -5,17 +5,17 @@ failed, restore the source. At the end the clean mapper is rebuilt and the full 
 A mutation that no check catches is a coverage gap.
 
 Usage: python tools/oracle/mutations.py [name ...]     (~40 s per mutation)
-Writes out/oracle/mutations.md.
+Writes build/oracle/mutations.md.
 """
 import pathlib
 import subprocess
 import sys
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
-SRC = ROOT / "mesen2/Core/NES/Mappers/Homebrew/Mmc6x.h"
-BUILD = ROOT / "tools/build-mesen.bat"
-ORACLE = ROOT / "tools/oracle/run-oracle.py"
-OUT = ROOT / "out/oracle"
+ROOT = pathlib.Path(__file__).resolve().parent.parent.parent.parent
+SRC = ROOT / "dev/mesen2/Core/NES/Mappers/Homebrew/Mmc6x.h"
+BUILD = ROOT / "dev/tools/build-mesen.bat"
+ORACLE = ROOT / "dev/tools/oracle/run-oracle.py"
+OUT = ROOT / "build/oracle"
 
 MUTATIONS = {
     "fine X ignored": (

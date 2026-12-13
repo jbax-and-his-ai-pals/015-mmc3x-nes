@@ -1,40 +1,22 @@
-# MMC6 coprocessor (working name)
+# MMC6x — Cartridge Sprite Compositor (NES 2.0 Mapper 3840)
 
-A hypothetical NES cartridge coprocessor, built as a custom mapper (`Mmc6x`, NES 2.0 mapper 3840) in a fork of Mesen2. It fixes sprite flicker in *Mega Man 2* and *Zelda II*, using only what a real cartridge could see on the 72-pin connector.
+A hypothetical NES cartridge coprocessor built as a custom mapper (`Mmc6x`) in a fork of Mesen2, obeying the 72-pin cartridge connector rule.
 
-## Documentation
+## Quick Start (`play/`)
 
-- [00-original-spec.md](docs/00-original-spec.md): the original spec, unchanged
-- [01-sanity-check.md](docs/01-sanity-check.md): what holds up, what doesn't, and what to change
-- [02-roadmap.md](docs/02-roadmap.md): milestones M0–M5
-- [03-baseline.md](docs/03-baseline.md) / [03-setup-notes.md](docs/03-setup-notes.md): baseline measurements and setup notes
-- [04-m2-report.md](docs/04-m2-report.md): M2 mapper and test ROM report
-- [spec-v0.2.md](docs/spec-v0.2.md): the revised spec (draft)
-- [notes/mesen2-hooks.md](docs/notes/mesen2-hooks.md): how the mapper sees cartridge-connector signals inside Mesen2
+- **[play/Play Weather Demo.cmd](play/Play%20Weather%20Demo.cmd)** — launches `play/weatherdemo.nes` in Mesen2 (64 `EXT_OAM` weather particles across 4 modes: Snow, Rain, Embers, Meteors; `Left`/`Right` to switch, `Start`/`A` to toggle `Mmc6x`, `Select` to toggle `PALREMAP`).
+- **[play/Play Test ROM.cmd](play/Play%20Test%20ROM.cmd)** — launches `play/mmc6test.nes` in Mesen2 (11 test screens covering line rescue, fine X, 8×16, sprite-0 window, palette policy, `EXT_OAM`, line cap, whole-sprite mode, scanline IRQ, 1 KB CHR banking, cart NT RAM + copy engine, and math unit).
 
-## Verification
+## Docs
 
-Run the automated oracle and behavior suite:
+- [docs/spec-v0.2.md](docs/spec-v0.2.md) — full hardware/register specification
+- [docs/04-m2-report.md](docs/04-m2-report.md) — M2 verification report & screenshots
+- [docs/01-sanity-check.md](docs/01-sanity-check.md) — connector-rule analysis
+- [docs/02-roadmap.md](docs/02-roadmap.md) — project milestones
 
-```bash
-python tools/oracle/run-oracle.py
-```
+## Building & Testing
 
-Check the 72-pin connector rule (also run by `tools/build-mesen.bat`):
-
-```bash
-python tools/check-connector.py
-```
-
-## Layout
-
-| Folder | Contents |
-| --- | --- |
-| `docs/` | Specs, roadmap, engine notes, and milestone reports |
-| `mesen2/` | Mesen2 fork with `Mmc6x` mapper |
-| `testrom/` | Test ROM source and harnesses |
-| `tools/` | Build scripts, oracle suite, and connector checks |
-| `roms/` | Base ROMs (gitignored) |
-| `out/` | Build and test artifacts |
-
-Status: M2 mapper and test ROM complete (oracle, save-state round-trip, and connector-rule checks passing).
+- `dev\tools\build-mesen.bat` — builds the `dev\mesen2` fork and runs `dev\tools\check-connector.py`
+- `dev\tools\build-weatherdemo.bat` — builds `build/weatherdemo.nes` and copies it to `play/`
+- `dev\tools\build-testrom.bat` — builds `build/mmc6test.nes` and copies it to `play/`
+- `python dev/tools/oracle/run-oracle.py` — runs the full oracle, save-state, and behavior suite
