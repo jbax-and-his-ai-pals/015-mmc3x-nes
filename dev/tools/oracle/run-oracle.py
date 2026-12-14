@@ -1,4 +1,4 @@
-"""Oracle check for the Mmc6x test ROM (milestone M2).
+"""Oracle check for the Mmc3x test ROM (milestone M2).
 
 Runs Mesen headless three times with tools/oracle/oracle.lua, then compares frames:
   comp   - compositor on (CTRL bit 0 set), sprite limit on
@@ -33,7 +33,7 @@ BUILD = ROOT / "dev/mesen2/bin/win-x64/Release"
 # runs from a private portable copy of the build with its own settings.json.
 PORTABLE = ROOT / "build/mesen-test"
 MESEN = PORTABLE / "Mesen.exe"
-ROM = ROOT / "build/mmc6test.nes"
+ROM = ROOT / "build/mmc3xtest.nes"
 LUA = ROOT / "dev/tools/oracle/oracle.lua"
 OUT = ROOT / "build/oracle"
 W, H = 256, 240
@@ -77,17 +77,17 @@ def run_mesen():
     OUT.mkdir(parents=True, exist_ok=True)
     sync_portable()
     for run, switches in RUNS.items():
-        env = dict(os.environ, MMC6_RUN=run, MMC6_OUT=str(OUT))
+        env = dict(os.environ, MMC3X_RUN=run, MMC3X_OUT=str(OUT))
         cmd = [str(MESEN), "--testrunner", str(ROM), str(LUA)] + switches + COMMON
         r = subprocess.run(cmd, env=env, timeout=300)
         print(f"{run}: exit {r.returncode}")
         if r.returncode != 0:
             sys.exit(f"Mesen run '{run}' failed (exit {r.returncode})")
     # Save-state round trip and behavior checks: these need the address of the ROM's idle loop
-    dbg = (ROOT / "build/mmc6test.dbg").read_text()
+    dbg = (ROOT / "build/mmc3xtest.dbg").read_text()
     wait = int(re.search(r'name="wait_nmi".*?val=0x([0-9A-F]+)', dbg).group(1), 16) + 2  # the loop's CMP
     for script in ("savestate.lua", "behavior.lua"):
-        env = dict(os.environ, MMC6_OUT=str(OUT), MMC6_WAIT=str(wait))
+        env = dict(os.environ, MMC3X_OUT=str(OUT), MMC3X_WAIT=str(wait))
         cmd = [str(MESEN), "--testrunner", str(ROM), str(ROOT / "dev/tools/oracle" / script)] + COMMON
         r = subprocess.run(cmd, env=env, timeout=300)
         print(f"{script}: exit {r.returncode}")

@@ -1,4 +1,4 @@
--- Mid-frame save-state round trip for the Mmc6x mapper (milestone M2).
+-- Mid-frame save-state round trip for the Mmc3x mapper (milestone M2).
 -- Screen 1 (fine X sweep: scrolling, and dropped sprites that move every frame), compositor on.
 --  1. Save a state mid-frame (frame F, while the CPU idles in wait_nmi), then record frames F, F+1, F+2.
 --  2. Three frames later, at a different scanline, load the state and record F, F+1, F+2 again.
@@ -6,10 +6,10 @@
 --     the save line (from its dot, plus a 16-pixel margin for tiles fetched before the save) and every
 --     later line. Pixels before the save point were drawn before the save.
 -- Loading at a different scanline makes stale (unserialized) line/fetch counters show up.
--- Environment: MMC6_OUT (output folder), MMC6_WAIT (address of the wait_nmi loop's CMP, decimal).
+-- Environment: MMC3X_OUT (output folder), MMC3X_WAIT (address of the wait_nmi loop's CMP, decimal).
 
-local outDir = os.getenv("MMC6_OUT") or "."
-local waitAddr = tonumber(os.getenv("MMC6_WAIT"))
+local outDir = os.getenv("MMC3X_OUT") or "."
+local waitAddr = tonumber(os.getenv("MMC3X_WAIT"))
 local ram = emu.memType.nesInternalRam
 
 local SAVE_AT = 2110 -- wait-loop iterations after the end of the previous frame (about 19 per scanline)

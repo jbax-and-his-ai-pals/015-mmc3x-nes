@@ -8,5 +8,5 @@ if not exist "%MESEN%" (
   pause
   exit /b 1
 )
-if not exist "%~dp0mmc6test.nes" call "%ROOT%\dev\tools\build-testrom.bat" || exit /b 1
-start "" "%MESEN%" "%~dp0mmc6test.nes"
+if not exist "%~dp0mmc3xtest.nes" call "%ROOT%\dev\tools\build-testrom.bat" || exit /b 1
+start "" "%MESEN%" "%~dp0mmc3xtest.nes"

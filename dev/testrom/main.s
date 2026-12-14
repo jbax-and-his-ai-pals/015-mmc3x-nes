@@ -1,4 +1,4 @@
-; Mmc6x (placeholder chip name "MMC6") test ROM - milestone M2
+; Mmc3x (MMC3x) test ROM - milestone M2
 ; NES 2.0 mapper 3840, 16 KB PRG-ROM, 8 KB CHR-ROM.
 ;
 ; Screens (Right/Left on controller 1 to switch, Select toggles oracle mode):
@@ -20,7 +20,7 @@
 ;   bit 4: hide sprites in the left 8 pixels ($2001 = $1A instead of $1E).
 ;   $1E: the NMI copies a real read of STATUS ($5001) here every frame.
 
-.include "mmc6.inc"
+.include "mmc3x.inc"
 
 PPUCTRL   = $2000
 PPUMASK   = $2001
@@ -65,9 +65,9 @@ chr1k_ok  = $24
         .byte "NES", $1A
         .byte 1                         ; 16 KB PRG-ROM
         .byte 1                         ; 8 KB CHR-ROM
-        .byte MMC6_HDR_FLAGS6_HI | $01  ; vertical mirroring bit (MMC1 controls it anyway)
-        .byte MMC6_HDR_FLAGS7
-        .byte MMC6_HDR_BYTE8
+        .byte MMC3X_HDR_FLAGS6_HI | $01  ; vertical mirroring bit (MMC1 controls it anyway)
+        .byte MMC3X_HDR_FLAGS7
+        .byte MMC3X_HDR_BYTE8
         .byte 0                         ; PRG/CHR size MSBs
         .byte 0                         ; no PRG-RAM
         .byte 0                         ; no CHR-RAM
@@ -124,8 +124,8 @@ reset:
         bne @mmc3_chr
         sta $E000               ; disable MMC3 IRQ
 
-        lda MMC6_ID
-        cmp #MMC6_ID_VALUE
+        lda MMC3X_ID
+        cmp #MMC3X_ID_VALUE
         bne :+
         lda #1
         sta mapper_ok
@@ -221,7 +221,7 @@ nmi:
         lda #4                  ; below 8, so the 2C02's "OAMADDR >= 8 at render start" copy bug stays out
         sta OAMADDR
 @addrDone:
-        lda MMC6_STATUS
+        lda MMC3X_STATUS
         sta status_copy
         lda ctrl_shadow
         sta PPUCTRL
@@ -242,7 +242,7 @@ nmi:
 
 irq:
         pha
-        lda MMC6_STATUS         ; clears STATUS.irq (bit 0) and /IRQ
+        lda MMC3X_STATUS         ; clears STATUS.irq (bit 0) and /IRQ
         sta irq_status_seen
         inc irq_count
         pla
@@ -259,7 +259,7 @@ hide_oam:
 hide_ext:
         lda #$FF
         ldx #0
-@l:     sta MMC6_EXT_OAM,x
+@l:     sta MMC3X_EXT_OAM,x
         inx
         bne @l
         rts
@@ -277,7 +277,7 @@ copy_oam:
 copy_ext:
         ldy #0
 @l:     lda (ptr),y
-        sta MMC6_EXT_OAM,y
+        sta MMC3X_EXT_OAM,y
         iny
         cpy len
         bne @l
@@ -451,16 +451,16 @@ init_screen:
         sta request
         sta mask_shadow
         sta PPUMASK
-        sta MMC6_IRQ_CTRL
-        sta MMC6_NT_CTRL
-        sta MMC6_CHR_CTRL
+        sta MMC3X_IRQ_CTRL
+        sta MMC3X_NT_CTRL
+        sta MMC3X_CHR_CTRL
         sta irq_count
         sta irq_status_seen
         sta math_ok
         sta copy_ok
         sta chr1k_ok
         lda #$02
-        sta MMC6_SHADOW_PAGE
+        sta MMC3X_SHADOW_PAGE
         lda #>OAM
         sta oam_dma_page
         lda #$08                ; NMI off while we work, sprites at $1000
@@ -472,7 +472,7 @@ init_screen:
         sta scroll_y
         sta frame
         sta frame+1
-        mmc6_defaults
+        mmc3x_defaults
         jsr hide_oam
         jsr hide_ext
 
@@ -490,7 +490,7 @@ init_screen:
         and #$02
         beq @noCopy
         ldx #0
-@cp:    lda MMC6_EXT_OAM,x
+@cp:    lda MMC3X_EXT_OAM,x
         sta OAM,x
         inx
         bne @cp
@@ -509,7 +509,7 @@ init_screen:
         eor #$01
         ora #$FE
         and comp_ctrl
-        sta MMC6_CTRL
+        sta MMC3X_CTRL
         lda mode
         and #$01
         beq :+
@@ -557,7 +557,7 @@ init_24:
         jsr fill_nt
         print_at 1, 1, "1 24 SPRITES ON A LINE"
         load_oam oam_24, 64
-        lda #MMC6_CTRL_MASTER | MMC6_CTRL_RESCUE
+        lda #MMC3X_CTRL_MASTER | MMC3X_CTRL_RESCUE
         sta comp_ctrl
         rts
 
@@ -574,7 +574,7 @@ init_finex:
         jsr fill_row
         print_at 1, 1, "2 FINE X SWEEP"
         load_oam oam_24, 64
-        lda #MMC6_CTRL_MASTER | MMC6_CTRL_RESCUE
+        lda #MMC3X_CTRL_MASTER | MMC3X_CTRL_RESCUE
         sta comp_ctrl
         rts
 
@@ -600,7 +600,7 @@ init_8x16:
         load_oam oam_8x16, 46
         lda #$A8                ; 8x16 sprites
         sta ctrl_shadow
-        lda #MMC6_CTRL_MASTER | MMC6_CTRL_RESCUE
+        lda #MMC3X_CTRL_MASTER | MMC3X_CTRL_RESCUE
         sta comp_ctrl
         rts
 
@@ -629,8 +629,8 @@ init_split:
         jsr fill_row
         print_at 1, 0, "4 SPRITE-0 SPLIT  WINDOW 40-199"
         load_oam oam_split, 59
-        mmc6_window 40, 199
-        lda #MMC6_CTRL_MASTER | MMC6_CTRL_RESCUE
+        mmc3x_window 40, 199
+        lda #MMC3X_CTRL_MASTER | MMC3X_CTRL_RESCUE
         sta comp_ctrl
         rts
 
@@ -666,7 +666,7 @@ init_pal:
         set_palette pal_distinct
         jsr pal_common
         print_at 1, 1, "5 PALETTE POLICY"
-        mmc6_palremap 2, 3, 2, 1
+        mmc3x_palremap 2, 3, 2, 1
         rts
 
 init_pal_oracle:
@@ -688,9 +688,9 @@ pal_common:
         print_at 1, 14, "SPR PAL 2: TO BG 3 + REMAP"
         print_at 1, 19, "SEAM: PAL 0  PAL 1  PAL 2"
         load_oam oam_pal, 59
-        mmc6_palmap 1, 2
-        mmc6_palmap 2, 3
-        lda #MMC6_CTRL_MASTER | MMC6_CTRL_RESCUE | MMC6_CTRL_PALOVERRIDE
+        mmc3x_palmap 1, 2
+        mmc3x_palmap 2, 3
+        lda #MMC3X_CTRL_MASTER | MMC3X_CTRL_RESCUE | MMC3X_CTRL_PALOVERRIDE
         sta comp_ctrl
         rts
 
@@ -702,7 +702,7 @@ init_ext:
         print_at 1, 1, "6 EXT OAM: 64+40 = 104 SPRITES"
         load_oam oam_ext_hw, 64
         load_ext oam_ext_ext, 40
-        lda #MMC6_CTRL_MASTER | MMC6_CTRL_RESCUE | MMC6_CTRL_EXTOAM
+        lda #MMC3X_CTRL_MASTER | MMC3X_CTRL_RESCUE | MMC3X_CTRL_EXTOAM
         sta comp_ctrl
         rts
 
@@ -715,7 +715,7 @@ init_cap:
         print_at 1, 1, "7 LINE CAP: 24 + 16 > 32"
         load_oam oam_cap, 32
         load_ext oam_cap_ext, 16
-        lda #MMC6_CTRL_MASTER | MMC6_CTRL_RESCUE | MMC6_CTRL_EXTOAM
+        lda #MMC3X_CTRL_MASTER | MMC3X_CTRL_RESCUE | MMC3X_CTRL_EXTOAM
         sta comp_ctrl
         rts
 
@@ -728,7 +728,7 @@ init_whole:
         load_oam oam_24, 64
         lda #$52
         sta oam_dma_page
-        lda #MMC6_CTRL_MASTER | MMC6_CTRL_WHOLESPRITE
+        lda #MMC3X_CTRL_MASTER | MMC3X_CTRL_WHOLESPRITE
         sta comp_ctrl
         rts
 
@@ -740,11 +740,11 @@ init_irq_chr:
         print_at 1, 1, "9 SCANLINE IRQ + 1KB CHR"
         ; Verify 1 KB CHR banking: map bank 1 at $0000 and bank 0 at $0400, compare $2007 reads
         lda #$01
-        sta MMC6_CHR_CTRL
+        sta MMC3X_CHR_CTRL
         lda #1
-        sta MMC6_CHR_BANK0
+        sta MMC3X_CHR_BANK0
         lda #0
-        sta MMC6_CHR_BANK0+1
+        sta MMC3X_CHR_BANK0+1
         bit PPUSTATUS
         lda #$00
         sta PPUADDR
@@ -764,11 +764,11 @@ init_irq_chr:
         sta chr1k_ok
 @chr_done:
         lda #0
-        sta MMC6_CHR_CTRL       ; restore 8 KB CHR for display
+        sta MMC3X_CHR_CTRL       ; restore 8 KB CHR for display
         lda #100
-        sta MMC6_IRQ_LINE
+        sta MMC3X_IRQ_LINE
         lda #$80
-        sta MMC6_IRQ_CTRL
+        sta MMC3X_IRQ_CTRL
         lda #0
         sta comp_ctrl
         cli
@@ -780,31 +780,31 @@ update_irq_chr:
         cmp #1
         bne :+
         lda #$03                ; enable + defer to V-blank
-        sta MMC6_CHR_CTRL
+        sta MMC3X_CHR_CTRL
         lda #1
-        sta MMC6_CHR_BANK0
+        sta MMC3X_CHR_BANK0
 :       rts
 
 ; ---- Screen 10: cart NT RAM + copy engine + math unit ------------------------
 init_copy_math:
         set_palette pal_uniform
         lda #$01
-        sta MMC6_NT_CTRL        ; enable cart nametable RAM
+        sta MMC3X_NT_CTRL        ; enable cart nametable RAM
         ; Copy 16 bytes from copy_test_data into Cart NT $2000 immediately
         lda #<copy_test_data
-        sta MMC6_COPY_SRC_LO
+        sta MMC3X_COPY_SRC_LO
         lda #>copy_test_data
-        sta MMC6_COPY_SRC_HI
+        sta MMC3X_COPY_SRC_HI
         lda #$00
-        sta MMC6_COPY_DST_LO
+        sta MMC3X_COPY_DST_LO
         lda #$20
-        sta MMC6_COPY_DST_HI
+        sta MMC3X_COPY_DST_HI
         lda #16
-        sta MMC6_COPY_LEN_LO
+        sta MMC3X_COPY_LEN_LO
         lda #0
-        sta MMC6_COPY_LEN_HI
+        sta MMC3X_COPY_LEN_HI
         lda #$01                ; immediate
-        sta MMC6_COPY_CMD
+        sta MMC3X_COPY_CMD
         ; Verify via $2007 readback from $2000
         bit PPUSTATUS
         lda #$20
@@ -821,63 +821,63 @@ init_copy_math:
         bne @chk
         ; Queue a deferred V-blank copy to $2040
         lda #<copy_test_data
-        sta MMC6_COPY_SRC_LO
+        sta MMC3X_COPY_SRC_LO
         lda #>copy_test_data
-        sta MMC6_COPY_SRC_HI
+        sta MMC3X_COPY_SRC_HI
         lda #$40
-        sta MMC6_COPY_DST_LO
+        sta MMC3X_COPY_DST_LO
         lda #$20
-        sta MMC6_COPY_DST_HI
+        sta MMC3X_COPY_DST_HI
         lda #16
-        sta MMC6_COPY_LEN_LO
+        sta MMC3X_COPY_LEN_LO
         lda #0
-        sta MMC6_COPY_LEN_HI
+        sta MMC3X_COPY_LEN_HI
         lda #$02                ; defer to V-blank
-        sta MMC6_COPY_CMD
+        sta MMC3X_COPY_CMD
         lda #1
         sta copy_ok
 @copy_fail:
         ; Math unit: $1234 * $5678 = $06260060; $1234 / $56 = $0036 rem $10; div-by-0 = $FFFF / $FF
         lda #$34
-        sta MMC6_MATH_A_LO
+        sta MMC3X_MATH_A_LO
         lda #$12
-        sta MMC6_MATH_A_HI
+        sta MMC3X_MATH_A_HI
         lda #$78
-        sta MMC6_MATH_B_LO
+        sta MMC3X_MATH_B_LO
         lda #$56
-        sta MMC6_MATH_B_HI
-        lda MMC6_MUL_R0
+        sta MMC3X_MATH_B_HI
+        lda MMC3X_MUL_R0
         cmp #$60
         bne @math_fail
-        lda MMC6_MUL_R1
+        lda MMC3X_MUL_R1
         cmp #$00
         bne @math_fail
-        lda MMC6_MUL_R2
+        lda MMC3X_MUL_R2
         cmp #$26
         bne @math_fail
-        lda MMC6_MUL_R3
+        lda MMC3X_MUL_R3
         cmp #$06
         bne @math_fail
         lda #$56
-        sta MMC6_MATH_B_LO
-        lda MMC6_DIV_Q_LO
+        sta MMC3X_MATH_B_LO
+        lda MMC3X_DIV_Q_LO
         cmp #$36
         bne @math_fail
-        lda MMC6_DIV_Q_HI
+        lda MMC3X_DIV_Q_HI
         cmp #$00
         bne @math_fail
-        lda MMC6_DIV_REM
+        lda MMC3X_DIV_REM
         cmp #$10
         bne @math_fail
         lda #0
-        sta MMC6_MATH_B_LO
-        lda MMC6_DIV_Q_LO
+        sta MMC3X_MATH_B_LO
+        lda MMC3X_DIV_Q_LO
         cmp #$FF
         bne @math_fail
-        lda MMC6_DIV_Q_HI
+        lda MMC3X_DIV_Q_HI
         cmp #$FF
         bne @math_fail
-        lda MMC6_DIV_REM
+        lda MMC3X_DIV_REM
         cmp #$FF
         bne @math_fail
         lda #1
@@ -892,7 +892,7 @@ update_copy_math:
         lda frame
         cmp #2
         bne :+
-        lda MMC6_COPY_CMD
+        lda MMC3X_COPY_CMD
         and #$80
         bne :+
         lda #0
@@ -900,7 +900,7 @@ update_copy_math:
 :       rts
 
 copy_test_data:
-        .byte "MMC6X_COPY_TEST!"
+        .byte "MMC3X_COPY_TEST!"
 
 ; ---------------------------------------------------------------------------
 .segment "RODATA"

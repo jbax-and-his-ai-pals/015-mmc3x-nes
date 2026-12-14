@@ -1,6 +1,6 @@
 """Planted-bug check: proves the oracle harness catches mapper bugs (milestone M2).
 
-For each mutation: patch Mmc6x.h, rebuild Mesen, run tools/oracle/run-oracle.py, record which checks
+For each mutation: patch Mmc3x.h, rebuild Mesen, run tools/oracle/run-oracle.py, record which checks
 failed, restore the source. At the end the clean mapper is rebuilt and the full check must pass.
 A mutation that no check catches is a coverage gap.
 
@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent.parent
-SRC = ROOT / "dev/mesen2/Core/NES/Mappers/Homebrew/Mmc6x.h"
+SRC = ROOT / "dev/mesen2/Core/NES/Mappers/Homebrew/Mmc3x.h"
 BUILD = ROOT / "dev/tools/build-mesen.bat"
 ORACLE = ROOT / "dev/tools/oracle/run-oracle.py"
 OUT = ROOT / "build/oracle"
@@ -61,7 +61,7 @@ def main():
         for name in names:
             old, new = MUTATIONS[name]
             if original.count(old) != 1:
-                lines.append(f"| {name} | ? | pattern not found once in Mmc6x.h |")
+                lines.append(f"| {name} | ? | pattern not found once in Mmc3x.h |")
                 gaps += 1
                 continue
             SRC.write_text(original.replace(old, new, 1))

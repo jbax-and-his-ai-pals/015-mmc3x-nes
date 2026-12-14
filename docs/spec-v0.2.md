@@ -6,7 +6,7 @@
 
 | # | Decision | Status in this draft |
 |---|---|---|
-| D1 | Chip name | **Open.** "MMC6" is a placeholder; the class name is `Mmc6x`. |
+| D1 | Chip name | **Resolved: MMC3x** (`class Mmc3x`). Renamed from placeholder "MMC6" to avoid collision with Nintendo's MMC6. |
 | D2 | Strict connector rule | **Assumed yes, waiting on your confirmation.** Section 1 is written as binding. |
 | D3 | Default palette policy | **Open until the M2 test ROM** shows both options side by side. |
 | D4 | Order of work | Mega Man 2 first, then Zelda II. |
@@ -18,7 +18,7 @@ Each block is tagged with when it's needed, and M2 builds them in this order:
 
 | Tag | Needed for | Blocks |
 |---|---|---|
-| **[A]** | Mega Man 2 Phase A (flicker fix, no game-logic changes) | MMC1 core, snooping, line rescue, palette policy, no-draw window, ID/CTRL/STATUS, debug counters |
+| **[A]** | Mega Man 2 Phase A (flicker fix, no game-logic changes) | MMC3 core, snooping, line rescue, palette policy, no-draw window, ID/CTRL/STATUS, debug counters |
 | **[B]** | Mega Man 2 Phase B (lift the 64-sprite cap). Zelda II doesn't need it: its fixed OAM blocks total 55 sprites at most. | Extended OAM page |
 | **[Opt]** | Only if testing shows it's worth it | Whole-sprite mode, scanline IRQ |
 | **[Res]** | Reserved, waiting on M0 baseline numbers or profiling | Copy engine and cart nametable RAM, 1 KB CHR banking, math unit |
@@ -49,7 +49,7 @@ It may **not** use PPU internals: the dot counter, the `v`/`t`/`x`/`w` registers
 - **MMC3-compatible core.** $8000–$FFFF behave like Mesen's `MMC3`: 8 KB PRG banking, 2 KB/1 KB CHR banking, WRAM at $6000–$7FFF ($A001), and mirroring through $A000.
 - **PRG-RAM:** 8 KB at $6000–$7FFF, with MMC3 enable/write-protect semantics ($A001). Battery per the header.
 - **Header:** NES 2.0, mapper **3840**, submapper 0.
-- **Implementation:** `class Mmc6x : public MMC3` in `Core/NES/Mappers/Homebrew/`.
+- **Implementation:** `class Mmc3x : public MMC3` in `Core/NES/Mappers/Homebrew/`.
 - **IRQ is off at power-on and reset, and stays off unless a game enables it.** Neither target game expects one. Mega Man 2's IRQ vector falls into its reset code, and Zelda II's points into data that jams the CPU ([notes/mm2-engine.md](notes/mm2-engine.md) §3, [notes/z2-engine.md](notes/z2-engine.md) §1).
 - **OAM DMA timing in the target games.** Both DMA from `$0200` once per non-lag NMI, with rendering off. On a lag frame there's no DMA, the PPU keeps showing the previous table, and so does the cart's shadow. That matches automatically, because the shadow only changes on $2004 writes.
 

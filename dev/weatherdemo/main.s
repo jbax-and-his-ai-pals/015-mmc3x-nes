@@ -1,11 +1,11 @@
-; Mmc6x Particle & Weather Engine Demo
+; Mmc3x Particle & Weather Engine Demo
 ; NES 2.0 mapper 3840, 16 KB PRG-ROM, 8 KB CHR-ROM.
 ; Controls:
 ;   Left/Right : cycle weather mode (0=SNOW, 1=RAIN, 2=EMBERS, 3=METEORS)
-;   Start / A  : toggle Mmc6x compositor ON/OFF
+;   Start / A  : toggle Mmc3x compositor ON/OFF
 ;   Select     : toggle PALREMAP ($3F bright highlight vs $39 identity)
 
-.include "../testrom/mmc6.inc"
+.include "../testrom/mmc3x.inc"
 
 PPUCTRL   = $2000
 PPUMASK   = $2001
@@ -47,9 +47,9 @@ ptcl_phase  = $0380   ; 64 bytes
         .byte "NES", $1A
         .byte 1                         ; 16 KB PRG-ROM
         .byte 1                         ; 8 KB CHR-ROM
-        .byte MMC6_HDR_FLAGS6_HI | $01
-        .byte MMC6_HDR_FLAGS7
-        .byte MMC6_HDR_BYTE8
+        .byte MMC3X_HDR_FLAGS6_HI | $01
+        .byte MMC3X_HDR_FLAGS7
+        .byte MMC3X_HDR_BYTE8
         .byte 0, 0, 0, 0, 0, 0, 0
 
 .segment "CHARS"
@@ -85,7 +85,7 @@ reset:
         ldx #0
 @clroam:
         sta OAM,x
-        sta MMC6_EXT_OAM,x
+        sta MMC3X_EXT_OAM,x
         inx
         bne @clroam
 
@@ -105,11 +105,11 @@ reset:
         cpx #6
         bne @mmc3_chr
 
-        ; Mmc6x init
-        mmc6_defaults
-        mmc6_window 24, 239             ; protect top 3-row HUD
+        ; Mmc3x init
+        mmc3x_defaults
+        mmc3x_window 24, 239             ; protect top 3-row HUD
         lda #$01
-        sta MMC6_NT_CTRL                ; enable Cart Nametable RAM
+        sta MMC3X_NT_CTRL                ; enable Cart Nametable RAM
         sta comp_on
         sta remap_hi
         lda #$29
@@ -117,29 +117,29 @@ reset:
 
         ; Initialize 1 KB CHR banking (banks 0..7 = 0..7)
         lda #$01
-        sta MMC6_CHR_CTRL
+        sta MMC3X_CHR_CTRL
         ldx #0
 @chr:   txa
-        sta MMC6_CHR_BANK0,x
+        sta MMC3X_CHR_BANK0,x
         inx
         cpx #8
         bne @chr
 
         ; Copy scenic nametable into Cart NT $2000 using Copy Engine
         lda #<scene_nt
-        sta MMC6_COPY_SRC_LO
+        sta MMC3X_COPY_SRC_LO
         lda #>scene_nt
-        sta MMC6_COPY_SRC_HI
+        sta MMC3X_COPY_SRC_HI
         lda #$00
-        sta MMC6_COPY_DST_LO
+        sta MMC3X_COPY_DST_LO
         lda #$20
-        sta MMC6_COPY_DST_HI
+        sta MMC3X_COPY_DST_HI
         lda #<1024
-        sta MMC6_COPY_LEN_LO
+        sta MMC3X_COPY_LEN_LO
         lda #>1024
-        sta MMC6_COPY_LEN_HI
+        sta MMC3X_COPY_LEN_HI
         lda #$01                        ; immediate copy
-        sta MMC6_COPY_CMD
+        sta MMC3X_COPY_CMD
 
         ; Place 2 hardware sprites (traveler + lantern) on the ground at Y=184
         lda #184
@@ -201,28 +201,28 @@ nmi:
         sta OAMDMA
 
         ; Latch debug counters
-        lda MMC6_DBG_ROWS_LO
+        lda MMC3X_DBG_ROWS_LO
         sta rows_lo
-        lda MMC6_DBG_ROWS_HI
+        lda MMC3X_DBG_ROWS_HI
         sta rows_hi
-        lda MMC6_DBG_MAX_DROP
+        lda MMC3X_DBG_MAX_DROP
         sta max_drop
 
         ; Apply CTRL & PALREMAP
         lda comp_on
         beq @off
-        lda #MMC6_CTRL_MASTER | MMC6_CTRL_EXTOAM
+        lda #MMC3X_CTRL_MASTER | MMC3X_CTRL_EXTOAM
         bne @setc
 @off:   lda #0
-@setc:  sta MMC6_CTRL
+@setc:  sta MMC3X_CTRL
 
         lda remap_hi
         beq @id
         lda #$3F                        ; all particle colors -> BG color 3 (crisp white/gold, zero clash)
         bne @setr
-@id:    lda #MMC6_REMAP_IDENTITY
+@id:    lda #MMC3X_REMAP_IDENTITY
 @setr:  ldx #3
-@rl:    sta MMC6_PALREMAP,x
+@rl:    sta MMC3X_PALREMAP,x
         dex
         bpl @rl
 
@@ -343,14 +343,14 @@ setup_weather:
         cpy #32
         bne @pl
 
-        ; Init 64 particles in MMC6_EXT_OAM
+        ; Init 64 particles in MMC3X_EXT_OAM
         ldx #0
         ldy #0
 @pt:    jsr rng
         and #$BF                        ; Y: 24..215
         clc
         adc #24
-        sta MMC6_EXT_OAM,y              ; Y
+        sta MMC3X_EXT_OAM,y              ; Y
 
         ; Tile per weather mode
         lda weather
@@ -372,25 +372,25 @@ setup_weather:
         bne @set_t
 @t_ember:
         lda #$83
-@set_t: sta MMC6_EXT_OAM+1,y            ; tile
+@set_t: sta MMC3X_EXT_OAM+1,y            ; tile
         lda #$00
-        sta MMC6_EXT_OAM+2,y            ; attr
+        sta MMC3X_EXT_OAM+2,y            ; attr
         jsr rng
-        sta MMC6_EXT_OAM+3,y            ; X
+        sta MMC3X_EXT_OAM+3,y            ; X
 
         ; Depth layer (1..3) -> speed via Math Unit
         txa
         and #$03
         clc
         adc #1
-        sta MMC6_MATH_A_LO
+        sta MMC3X_MATH_A_LO
         lda #0
-        sta MMC6_MATH_A_HI
+        sta MMC3X_MATH_A_HI
         lda #1
-        sta MMC6_MATH_B_LO
+        sta MMC3X_MATH_B_LO
         lda #0
-        sta MMC6_MATH_B_HI
-        lda MMC6_MUL_R0
+        sta MMC3X_MATH_B_HI
+        lda MMC3X_MUL_R0
         sta ptcl_vy,x
         sta ptcl_vx,x
         jsr rng
@@ -429,85 +429,85 @@ update_particles:
         beq @ember
 
         ; Mode 3: Meteors (fast diagonal down-left)
-        lda MMC6_EXT_OAM,y
+        lda MMC3X_EXT_OAM,y
         clc
         adc ptcl_vy,x
         adc #2
         cmp #224
         bcc :+
         lda #24
-:       sta MMC6_EXT_OAM,y
-        lda MMC6_EXT_OAM+3,y
+:       sta MMC3X_EXT_OAM,y
+        lda MMC3X_EXT_OAM+3,y
         sec
         sbc ptcl_vx,x
         sbc #2
-        sta MMC6_EXT_OAM+3,y
+        sta MMC3X_EXT_OAM+3,y
         jmp @next
 
 @snow:
         ; Mode 0: Snow (gentle fall + sine-ish sway)
-        lda MMC6_EXT_OAM,y
+        lda MMC3X_EXT_OAM,y
         clc
         adc ptcl_vy,x
         cmp #224
         bcc :+
         lda #24
-:       sta MMC6_EXT_OAM,y
+:       sta MMC3X_EXT_OAM,y
         inc ptcl_phase,x
         lda ptcl_phase,x
         and #$1F
         cmp #$10
         bcc @sw_r
-        lda MMC6_EXT_OAM+3,y
+        lda MMC3X_EXT_OAM+3,y
         sec
         sbc #1
-        sta MMC6_EXT_OAM+3,y
+        sta MMC3X_EXT_OAM+3,y
         jmp @next
-@sw_r:  lda MMC6_EXT_OAM+3,y
+@sw_r:  lda MMC3X_EXT_OAM+3,y
         clc
         adc #1
-        sta MMC6_EXT_OAM+3,y
+        sta MMC3X_EXT_OAM+3,y
         jmp @next
 
 @rain:
         ; Mode 1: Rain (fast fall + slight wind left)
-        lda MMC6_EXT_OAM,y
+        lda MMC3X_EXT_OAM,y
         clc
         adc ptcl_vy,x
         adc #3
         cmp #224
         bcc :+
         lda #24
-:       sta MMC6_EXT_OAM,y
-        lda MMC6_EXT_OAM+3,y
+:       sta MMC3X_EXT_OAM,y
+        lda MMC3X_EXT_OAM+3,y
         sec
         sbc #1
-        sta MMC6_EXT_OAM+3,y
+        sta MMC3X_EXT_OAM+3,y
         jmp @next
 
 @ember:
         ; Mode 2: Embers (rise up + flicker sway)
-        lda MMC6_EXT_OAM,y
+        lda MMC3X_EXT_OAM,y
         sec
         sbc ptcl_vy,x
         cmp #24
         bcs :+
         lda #220
-:       sta MMC6_EXT_OAM,y
+:       sta MMC3X_EXT_OAM,y
         inc ptcl_phase,x
         lda ptcl_phase,x
         and #$0F
         cmp #$08
         bcc :+
-        lda MMC6_EXT_OAM+3,y
+        lda MMC3X_EXT_OAM+3,y
         clc
         adc #1
-        sta MMC6_EXT_OAM+3,y
+        sta MMC3X_EXT_OAM+3,y
         jmp @next
-:       lda MMC6_EXT_OAM+3,y
+:       lda MMC3X_EXT_OAM+3,y
         sec
         sbc #1
-        sta MMC6_EXT_OAM+3,y
+        sta MMC3X_EXT_OAM+3,y
 
 @next:
         iny
@@ -539,14 +539,14 @@ animate_water:
         and #$0F
         bne @done
         lda #$03                        ; 1 KB CHR enable + defer to V-blank
-        sta MMC6_CHR_CTRL
+        sta MMC3X_CHR_CTRL
         lda frame
         and #$10
         beq @b0
         lda #2
         bne @setb
 @b0:    lda #0
-@setb:  sta MMC6_CHR_BANK0
+@setb:  sta MMC3X_CHR_BANK0
 @done:  rts
 
 ; ---------------------------------------------------------------------------
@@ -635,7 +635,7 @@ str_snow:   .byte "MODE 1: BLIZZARD SNOW   ", 0
 str_rain:   .byte "MODE 2: DRIVING RAIN    ", 0
 str_ember:  .byte "MODE 3: VOLCANIC EMBERS ", 0
 str_meteor: .byte "MODE 4: METEOR SHOWER   ", 0
-hud_line2:  .byte "MMC6:", 0
+hud_line2:  .byte "MMC3X:", 0
 
 pal_table:
         .word pal_snow, pal_rain, pal_ember, pal_meteor

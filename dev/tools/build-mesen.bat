@@ -7,7 +7,7 @@ setlocal
 set "MSB=C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\MSBuild\Current\Bin\MSBuild.exe"
 set "DEV=%~dp0.."
 set "SLN=%DEV%\mesen2\"
-rem Connector rule (spec v0.2 section 1): the Mmc6x mapper may only forward ReadRam/WriteRam/PeekRam to the PPU
+rem Connector rule (spec v0.2 section 1): the Mmc3x mapper may only forward ReadRam/WriteRam/PeekRam to the PPU
 python "%DEV%\tools\check-connector.py" || exit /b 1
 set "NATIVE=/m /nologo /v:m /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v145 /p:WindowsTargetPlatformVersion=10.0.26100.0 /p:SolutionDir=%SLN%"
 "%MSB%" "%SLN%InteropDLL\InteropDLL.vcxproj" %NATIVE% || exit /b 1

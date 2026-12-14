@@ -1,4 +1,4 @@
-"""Generate 8 KB CHR-ROM for the Mmc6x Particle & Weather Engine demo."""
+"""Generate 8 KB CHR-ROM for the Mmc3x Particle & Weather Engine demo."""
 import pathlib
 import sys
 

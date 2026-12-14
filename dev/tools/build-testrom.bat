@@ -1,5 +1,5 @@
 @echo off
-rem Builds the Mmc6x test ROM: build\mmc6test.nes (and copies to play\mmc6test.nes)
+rem Builds the Mmc3x test ROM: build\mmc3xtest.nes (and copies to play\mmc3xtest.nes)
 setlocal
 set "DEV=%~dp0.."
 set "ROOT=%~dp0..\.."
@@ -10,7 +10,7 @@ if not exist "%ROOT%\play" mkdir "%ROOT%\play"
 python "%DEV%\testrom\mkchr.py" "%DEV%\testrom\build\chr.bin" || exit /b 1
 pushd "%DEV%\testrom"
 ca65 -g -o build\main.o main.s || (popd & exit /b 1)
-ld65 -C mmc6test.cfg -o "%ROOT%\build\mmc6test.nes" --dbgfile "%ROOT%\build\mmc6test.dbg" build\main.o || (popd & exit /b 1)
+ld65 -C mmc3xtest.cfg -o "%ROOT%\build\mmc3xtest.nes" --dbgfile "%ROOT%\build\mmc3xtest.dbg" build\main.o || (popd & exit /b 1)
 popd
-copy /y "%ROOT%\build\mmc6test.nes" "%ROOT%\play\mmc6test.nes" >nul
-echo built build\mmc6test.nes (copied to play\mmc6test.nes)
+copy /y "%ROOT%\build\mmc3xtest.nes" "%ROOT%\play\mmc3xtest.nes" >nul
+echo built build\mmc3xtest.nes (copied to play\mmc3xtest.nes)

@@ -1,4 +1,4 @@
-local outDir = "C:/jbax-and-his-ai-pals/015-mmc6-nes/build/shots"
+local outDir = "C:/jbax-and-his-ai-pals/015-mmc3x-nes/build/shots"
 local frame = 0
 local stage = 0
 local ok = true

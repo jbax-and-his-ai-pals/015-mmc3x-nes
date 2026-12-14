@@ -1,4 +1,4 @@
-"""Connector-rule check for the Mmc6x mapper (spec v0.2, section 1).
+"""Connector-rule check for the Mmc3x mapper (spec v0.2, section 1).
 
 The mapper may call into the PPU object only to forward ReadRam/WriteRam/PeekRam from its
 CPU-bus snoop handlers. It must not touch PPU internals (dot counter, v/t/x/w, OAM, palette,
@@ -11,7 +11,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-FILES = sorted((ROOT / "mesen2/Core/NES/Mappers/Homebrew").glob("Mmc6x*"))
+FILES = sorted((ROOT / "mesen2/Core/NES/Mappers/Homebrew").glob("Mmc3x*"))
 
 # Every GetPpu() call must be immediately followed by one of the three forwarding calls.
 ALLOWED_PPU = re.compile(r"GetPpu\(\)->(ReadRam|WriteRam|PeekRam)\(")
@@ -27,7 +27,7 @@ FORBIDDEN = re.compile(
 
 def main() -> int:
     if not FILES:
-        print("check-connector: no Mmc6x files found", file=sys.stderr)
+        print("check-connector: no Mmc3x files found", file=sys.stderr)
         return 1
     errors = []
     for path in FILES:

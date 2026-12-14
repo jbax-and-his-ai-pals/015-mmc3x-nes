@@ -1,4 +1,4 @@
--- Behavior checks for the Mmc6x mapper that no oracle screen exercises (milestone M2).
+-- Behavior checks for the Mmc3x mapper that no oracle screen exercises (milestone M2).
 -- Uses screen 0 (24 sprites on a line, compositor on) and screen 7 (line cap).
 -- CPU-bus writes are injected with emu.write on the CPU address space: Mesen routes them to the
 -- registered write handler, which for $2000-$3FFF is the mapper's snoop (then forwarded to the PPU),
@@ -12,10 +12,10 @@
 --   E. line cap: screen 7 puts 40 entries in C(L) on 8 lines
 --   F. the snoop hooks survive a soft reset
 --   G. the ID register answers a real CPU read (the ROM's own check at reset)
--- Environment: MMC6_OUT, MMC6_WAIT (address of the wait_nmi loop's CMP, decimal).
+-- Environment: MMC3X_OUT, MMC3X_WAIT (address of the wait_nmi loop's CMP, decimal).
 
-local outDir = os.getenv("MMC6_OUT") or "."
-local waitAddr = tonumber(os.getenv("MMC6_WAIT"))
+local outDir = os.getenv("MMC3X_OUT") or "."
+local waitAddr = tonumber(os.getenv("MMC3X_WAIT"))
 local ram = emu.memType.nesInternalRam
 local cpu = emu.memType.nesMemory
 

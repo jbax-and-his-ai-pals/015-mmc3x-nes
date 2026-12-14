@@ -1,4 +1,4 @@
-"""Generates the 8 KB CHR-ROM for the Mmc6x test ROM.
+"""Generates the 8 KB CHR-ROM for the Mmc3x test ROM.
 
 Pattern table $0000 (background, and even 8x16 sprite tiles):
   $00 blank, $01 sparse dots (color 0 with color 1-2 pixels), $02 column marks,

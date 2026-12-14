@@ -1,14 +1,14 @@
--- Oracle capture script for the Mmc6x test ROM (milestone M2).
+-- Oracle capture script for the Mmc3x test ROM (milestone M2).
 -- Run headless through tools/oracle/run-oracle.py, which starts Mesen three times:
 --   comp   : compositor on (mode 0), Mesen's sprite limit on (default)
 --   oracle : CTRL bit 0 cleared (mode bit 0), --nes.removeSpriteLimit=true --nes.adaptiveSpriteLimit=false
 --   stock  : CTRL bit 0 cleared, sprite limit on (reference for lines outside the no-draw window)
--- Environment: MMC6_RUN = comp|oracle|stock, MMC6_OUT = output folder.
+-- Environment: MMC3X_RUN = comp|oracle|stock, MMC3X_OUT = output folder.
 -- Output per capture: <run>_s<screen>_m<mode>.rgb (raw 256x240 RGB frames), .png (first frame),
 -- and <run>_counters.csv (debug registers peeked each captured frame).
 
-local run = os.getenv("MMC6_RUN") or "comp"
-local outDir = os.getenv("MMC6_OUT") or "."
+local run = os.getenv("MMC3X_RUN") or "comp"
+local outDir = os.getenv("MMC3X_OUT") or "."
 local WARMUP = 6
 local FRAMES = 16
 
